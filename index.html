@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>小鸡岛居民大院 - 最终豪华满血版</title>
+    <style>
+        /* 全局现代极简扁平化样式 */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", sans-serif; -webkit-tap-highlight-color: transparent; }
+        
+        /* 界面底色修改：换成了更有质感、更温暖的象牙白，告别单调 */
+        body { background-color: #FAF9F6; color: #1A1A1A; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+
+        /* 模拟微信小程序手机容器 */
+        .phone-container { width: 100%; max-width: 414px; height: 100vh; max-height: 896px; background-color: #FAF9F6; display: flex; flex-direction: column; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.08); overflow: hidden; border: 1px solid #EFEFEF; }
+
+        /* 顶部导航栏 */
+        .nav-bar { height: 64px; padding: 28px 16px 8px 16px; display: flex; justify-content: space-between; align-items: center; background-color: #FAF9F6; border-bottom: 1px solid rgba(0,0,0,0.03); position: sticky; top: 0; z-index: 100; }
+        .nav-title { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+
+        /* 页面视图基础管理 */
+        .content-scroll { flex: 1; overflow-y: auto; padding-bottom: 80px; display: flex; flex-direction: column; }
+        .content-scroll::-webkit-scrollbar { display: none; }
+        .page { display: none; animation: pageFadeIn 0.25s ease-out; width: 100%; height: 100%; }
+        .page.active { display: block; }
+        .page-flex { display: none; flex-direction: column; height: calc(100vh - 128px); max-height: calc(896px - 128px); animation: pageFadeIn 0.25s ease-out; }
+        .page-flex.active { display: flex; }
+        @keyframes pageFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 首页卡片 */
+        .banner-card { background-color: #FFFFFF; margin: 12px 16px; padding: 16px; border-radius: 16px; position: relative; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.02); }
+        .banner-tag { font-size: 13px; color: #FFC107; font-weight: 600; margin-bottom: 6px; }
+        .banner-title { font-size: 16px; font-weight: 800; line-height: 1.4; max-width: 65%; margin-bottom: 8px; }
+        .banner-info { font-size: 12px; color: #7A7A7A; display: flex; gap: 12px; }
+        .banner-illustration { position: absolute; right: 12px; bottom: 0; width: 110px; height: 95px; background: linear-gradient(180deg, rgba(47,107,255,0.05) 0%, rgba(47,107,255,0.15) 100%); border-radius: 50% 50% 0 0; display: flex; justify-content: center; align-items: center; font-size: 36px; }
+        
+        .grid-container { display: flex; justify-content: space-between; margin: 12px 16px; gap: 10px; }
+        .grid-item { flex: 1; background-color: #FFFFFF; padding: 14px 8px; border-radius: 14px; text-align: center; cursor: pointer; transition: transform 0.1s; box-shadow: 0 4px 16px rgba(0,0,0,0.02); }
+        .grid-item:active { transform: scale(0.96); }
+        .grid-icon { font-size: 24px; margin-bottom: 4px; }
+        .grid-title { font-size: 13px; font-weight: 600; }
+        .grid-desc { font-size: 10px; color: #999999; margin-top: 2px; }
+        .section-title { font-size: 15px; font-weight: 800; margin: 18px 16px 8px 16px; }
+        
+        /* 动态列表 */
+        .feed-list { width: 100%; }
+        .feed-card { background-color: #FFFFFF; margin: 0 16px 12px 16px; padding: 16px; border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.02); }
+        .card-header { display: flex; align-items: center; margin-bottom: 10px; }
+        .user-avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 16px; font-weight: bold; }
+        .user-meta { margin-left: 10px; }
+        .user-name { font-size: 13px; font-weight: 600; }
+        .post-time { font-size: 11px; color: #999999; }
+        .card-body { font-size: 14px; color: #333333; line-height: 1.55; margin-bottom: 10px; }
+        .post-badge { inline-size: max-content; font-size: 11px; background-color: #E2EAFF; color: #2F6BFF; padding: 2px 8px; border-radius: 10px; margin-bottom: 8px; font-weight: 600; }
+        .image-grid { display: flex; gap: 8px; margin-bottom: 10px; }
+        .grid-img { flex: 1; height: 90px; background-color: #F5F6F8; border-radius: 8px; display: flex; justify-content: center; align-items: center; font-size: 20px; }
+        .card-action { display: flex; justify-content: flex-end; gap: 20px; border-top: 1px solid #FAF9F6; padding-top: 10px; font-size: 12px; color: #7A7A7A; }
+        .like-btn { cursor: pointer; display: flex; align-items: center; gap: 4px; }
+        .like-btn.liked { color: #2F6BFF; font-weight: bold; }
+
+        /* 发布页 */
+        .post-area { background: #FFFFFF; margin: 12px 16px; border-radius: 16px; padding: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.02); }
+        .post-textarea { width: 100%; height: 140px; border: none; outline: none; resize: none; font-size: 14px; color: #1A1A1A; line-height: 1.5; }
+        .topic-selector { display: flex; gap: 8px; margin-top: 12px; border-top: 1px solid #FAF9F6; padding-top: 12px; flex-wrap: wrap; }
+        .topic-tag { font-size: 12px; padding: 6px 12px; background-color: #F5F6F8; border-radius: 16px; cursor: pointer; transition: 0.2s; }
+        .topic-tag.selected { background-color: #2F6BFF; color: #FFFFFF; font-weight: 600; }
+        .post-tools { display: flex; justify-content: flex-end; align-items: center; margin: 20px 16px; }
+        .btn-publish { background-color: #2F6BFF; color: white; border: none; padding: 10px 28px; border-radius: 20px; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(47,107,255,0.2); }
+
+        /* AI 聊天室核心样式 */
+        .chat-container { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+        .chat-container::-webkit-scrollbar { display: none; }
+        .msg-row { display: flex; width: 100%; gap: 10px; align-items: flex-start; }
+        .msg-row.user { flex-direction: row-reverse; }
+        .chat-avatar { width: 36px; height: 36px; border-radius: 50%; background-color: #2F6BFF; display: flex; justify-content: center; align-items: center; font-size: 16px; color: white; font-weight: bold; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .msg-row.user .chat-avatar { background-color: #1A1A1A; }
+        .msg-row.qi .chat-avatar { background-color: #8A2BE2; }
+        .msg-bubble { max-width: 75%; padding: 12px 16px; border-radius: 14px; font-size: 14px; line-height: 1.5; word-break: break-all; box-shadow: 0 4px 12px rgba(0,0,0,0.03); background-color: #FFFFFF; position: relative; }
+        .msg-row.user .msg-bubble { background-color: #2F6BFF; color: #FFFFFF; border-top-right-radius: 2px; }
+        .msg-row.assistant .msg-bubble { border-top-left-radius: 2px; }
+        .msg-row.qi .msg-bubble { background-color: #1A1A1A; color: #FFFFFF; border-top-left-radius: 2px; border: 1px solid #8A2BE2; }
+        
+        /* 真实打字特效 */
+        .typing-indicator { display: flex; gap: 4px; padding: 6px 0; align-items: center; }
+        .dot { width: 6px; height: 6px; background-color: #999; border-radius: 50%; animation: typing 1.4s infinite ease-in-out both; }
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+
+        .chat-input-bar { height: 60px; background-color: #FFFFFF; border-top: 1px solid #EFEFEF; display: flex; align-items: center; padding: 0 12px; gap: 10px; }
+        .chat-input { flex: 1; height: 38px; background-color: #F5F6F8; border: none; outline: none; border-radius: 19px; padding: 0 16px; font-size: 14px; transition: 0.3s; }
+        .chat-input:focus { background-color: #E2EAFF; }
+        .btn-send { width: 54px; height: 34px; background-color: #2F6BFF; color: white; border: none; border-radius: 17px; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+        /* 周边商城布局 */
+        .store-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px; }
+        .product-card { background: #FFF; border-radius: 12px; padding: 12px; text-align: center; box-shadow: 0 4px 16px rgba(0,0,0,0.03); display: flex; flex-direction: column; justify-content: space-between; }
+        
+        /* 商品图全面升级：支持直接导入真实的本地/网络图片，object-fit保证图片不拉伸变形 */
+        .product-img { width: 100%; height: 120px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: center; align-items: center; object-fit: cover; background-color: #F5F6F8; }
+
+        .product-title { font-size: 13px; font-weight: 700; color: #333; margin-bottom: 6px; text-align: left; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 36px; line-height: 1.4; }
+        .product-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+        .product-price { color: #FF4D4F; font-weight: 800; font-size: 16px; }
+        .btn-buy { background: #1A1A1A; color: #FFF; border: none; padding: 6px 14px; border-radius: 14px; font-size: 12px; cursor: pointer; font-weight: 700; transition: all 0.2s; }
+        .btn-buy:active { transform: scale(0.9); background: #333; }
+
+        /* 个人中心 */
+        .profile-header { background: #FFFFFF; padding: 24px 16px; display: flex; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.01); }
+        .profile-avatar-big { width: 64px; height: 64px; border-radius: 50%; background-color: #2F6BFF; display: flex; justify-content: center; align-items: center; color: white; font-size: 28px; font-weight: bold; border: 3px solid #E2EAFF; box-shadow: 0 4px 12px rgba(47,107,255,0.2); }
+        .profile-info { margin-left: 16px; flex: 1; }
+        .profile-name { font-size: 18px; font-weight: 800; color: #1A1A1A; margin-bottom: 4px; }
+        .profile-tag { font-size: 11px; background: #FFF4D1; color: #D48806; padding: 2px 8px; border-radius: 10px; display: inline-block; font-weight: 600; }
+        .profile-stats { background: #FFFFFF; display: flex; justify-content: space-around; padding: 14px 0; margin-top: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.01); }
+        .stat-item { text-align: center; width: 33%; }
+        .stat-num { font-size: 16px; font-weight: 800; color: #1A1A1A; }
+        .stat-label { font-size: 11px; color: #7A7A7A; margin-top: 2px; }
+        .menu-list { background: #FFFFFF; padding: 0 16px; margin-top: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.01); }
+        .menu-item { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid #FAF9F6; cursor: pointer; }
+        .menu-item:last-child { border-bottom: none; }
+        .menu-left { display: flex; align-items: center; gap: 12px; font-size: 14px; color: #333333; font-weight: 500; }
+        .menu-right { color: #CCC; font-size: 12px; }
+
+        /* 底部 5 常驻导航栏 */
+        .tab-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 64px; background-color: rgba(255, 255, 255, 0.98); backdrop-filter: blur(10px); border-top: 1px solid #EFEFEF; display: flex; justify-content: space-around; align-items: center; padding-bottom: 6px; z-index: 100; }
+        .tab-item { display: flex; flex-direction: column; align-items: center; color: #999; font-size: 10px; font-weight: 600; cursor: pointer; width: 20%; text-align: center; transition: 0.2s; }
+        .tab-item.active { color: #2F6BFF; }
+        .tab-item.active .tab-icon { transform: scale(1.1); }
+        .tab-icon { font-size: 20px; margin-bottom: 3px; transition: 0.2s; }
+
+        /* 交互弹窗样式 (Modal) */
+        .modal-overlay { display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); backdrop-filter: blur(3px); z-index: 1000; justify-content: center; align-items: center; padding: 24px; animation: fadeIn 0.2s; }
+        .modal-card { background: white; width: 100%; max-width: 320px; border-radius: 20px; padding: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); position: relative; animation: scaleUp 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .modal-close { position: absolute; top: 12px; right: 16px; font-size: 20px; color: #999; cursor: pointer; font-weight: bold; }
+        .modal-title { font-size: 16px; font-weight: 800; margin-bottom: 16px; text-align: center; }
+
+        /* 升级版发廊高级设计 UI */
+        .salon-stage { width: 110px; height: 110px; background: #FAF9F6; border-radius: 50%; margin: 10px auto 20px; display: flex; justify-content: center; align-items: center; font-size: 48px; border: 3px solid #2F6BFF; transition: all 0.3s; position: relative; overflow: hidden; box-shadow: inset 0 4px 10px rgba(0,0,0,0.05); }
+        .hair-layer { position: absolute; top: 15px; font-size: 50px; transition: color 0.3s; z-index: 2; }
+        .face-layer { position: absolute; bottom: 10px; font-size: 50px; z-index: 1; }
+        .salon-title-sm { font-size: 12px; font-weight: 700; margin-top: 10px; margin-bottom: 8px; color: #7A7A7A; }
+        .style-options, .color-options { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+        .opt-btn { width: 40px; height: 40px; border-radius: 10px; background: #F5F6F8; border: 2px solid transparent; display: flex; justify-content: center; align-items: center; font-size: 20px; cursor: pointer; transition: 0.2s; }
+        .opt-btn.active { border-color: #2F6BFF; background: #E2EAFF; transform: scale(1.1); }
+        .color-dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #FFF; box-shadow: 0 0 0 1px #DDD; cursor: pointer; transition: 0.2s; }
+        .color-dot.active { box-shadow: 0 0 0 2px #2F6BFF; transform: scale(1.15); }
+
+        .btn-action-sm { background: #2F6BFF; color: white; border: none; width: 100%; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 700; margin-top: 16px; cursor: pointer; box-shadow: 0 4px 12px rgba(47,107,255,0.25); transition: 0.2s; }
+        .btn-action-sm:active { opacity: 0.8; transform: scale(0.98); }
+        
+        .rank-item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #FAF9F6; font-size: 14px; font-weight: 500; }
+        .treehole-input { width: 100%; height: 90px; border: 1px solid #EFEFEF; border-radius: 12px; padding: 12px; font-size: 14px; resize: none; outline: none; margin-top: 10px; background: #FAF9F6; }
+        .treehole-input:focus { border-color: #2F6BFF; background: #FFF; }
+
+        /* 微信小程序高质感 Toast 提示 */
+        .toast { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.85); color: white; padding: 12px 24px; border-radius: 8px; font-size: 14px; z-index: 9999; display: none; opacity: 0; transition: opacity 0.3s; text-align: center; pointer-events: none; max-width: 80%; box-shadow: 0 4px 16px rgba(0,0,0,0.2); }
+
+        @keyframes scaleUp { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div class="phone-container">
+        
+        <div class="nav-bar">
+            <div class="nav-title" id="top-title">小鸡岛居民大院</div>
+        </div>
+
+        <div id="toast" class="toast">操作成功</div>
+
+        <div id="page-home" class="content-scroll page active">
+            <div class="banner-card">
+                <div class="banner-tag">🔥 今日岛内热议</div>
+                <div class="banner-title">纯净小鸡岛，禁止暗影刺客偷偷切磋！</div>
+                <div class="banner-info"><span>👍 412 点赞</span><span>💬 89 讨论</span></div>
+                <div class="banner-illustration">🏝️</div>
+            </div>
+            
+            <div class="grid-container">
+                <div class="grid-item" onclick="openModal('barber')"><div class="grid-icon">✂️</div><div class="grid-title">大保丁发廊</div><div class="grid-desc">理发设计</div></div>
+                <div class="grid-item" onclick="openModal('stall')"><div class="grid-icon">🍢</div><div class="grid-title">深夜牛杂摊</div><div class="grid-desc">匿名树洞</div></div>
+                <div class="grid-item" onclick="openModal('assassin')"><div class="grid-icon">🗡️</div><div class="grid-title">暗影刺客盟</div><div class="grid-desc">战力排行</div></div>
+            </div>
+
+            <div class="section-title">岛民动态</div>
+            <div class="feed-list" id="dynamic-feed-list">
+                <div class="feed-card">
+                    <div class="card-header"><div class="user-avatar" style="background-color: #E2EAFF; color: #2F6BFF;">⚔️</div><div class="user-meta"><div class="user-name">青凤的刀</div><div class="post-time">5分钟前</div></div></div>
+                    <div class="post-badge">#周边开箱</div>
+                    <div class="card-body">今天终于收到了官方的“魔刀千刃”典藏模型，钢刃的碎裂纹理细节处理得真是不错，有生之年系列！</div>
+                    <div class="image-grid"><div class="grid-img">⚔️</div><div class="grid-img">✨</div></div>
+                    <div class="card-action"><div class="like-btn" onclick="toggleLike(this, 128)">👍 <span>128</span></div><div>💬 32</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-post" class="content-scroll page">
+            <div class="post-area">
+                <textarea id="post-input" class="post-textarea" placeholder="分享你在小鸡岛的日常，或者勾搭各位靓仔靓女..."></textarea>
+                <div class="topic-selector">
+                    <div class="topic-tag selected" onclick="selectTopic(this, '大保丁发廊')">#大保丁发廊</div>
+                    <div class="topic-tag" onclick="selectTopic(this, '深夜牛杂摊')">#深夜牛杂摊</div>
+                    <div class="topic-tag" onclick="selectTopic(this, '周边晒单')">#周边晒单</div>
+                </div>
+            </div>
+            <div class="post-tools"><button class="btn-publish" onclick="submitPost()">发布动态</button></div>
+        </div>
+
+        <div id="page-chat" class="page-flex">
+            <div class="chat-container" id="chat-box">
+                <div class="msg-row assistant">
+                    <div class="chat-avatar">七</div>
+                    <div class="msg-bubble" id="welcome-msg">加载中...</div>
+                </div>
+            </div>
+            <div class="chat-input-bar">
+                <input type="text" id="chat-input-field" class="chat-input" placeholder="输入你想和阿七聊的话题..." onkeydown="if(event.key==='Enter')sendChatMessage()">
+                <button class="btn-send" onclick="sendChatMessage()">发送</button>
+            </div>
+        </div>
+
+        <div id="page-store" class="content-scroll page">
+            <div class="banner-card" style="margin-bottom: 4px; background: linear-gradient(135deg, #1A1A1A, #333333); color: white;">
+                <div class="banner-title" style="max-width: 100%; color: #FFC107;">🔥 大保丁周边百货档</div>
+                <div style="font-size: 12px; color: #CCCCCC; margin-top: 6px;">刺客必备，童叟无欺，支持货到付款！</div>
+                <div style="position: absolute; right: 10px; bottom: 5px; font-size: 50px; opacity: 0.8;">🛍️</div>
+            </div>
+            
+            <div class="store-grid">
+                <div class="product-card">
+                    <img class="product-img" src="weiyi.png" alt="卫衣图片加载失败时显示此文本">
+                    <div class="product-title">伍六七同款 刺客经典连帽卫衣 (白)</div>
+                    <div class="product-bottom"><div class="product-price">¥129</div><button class="btn-buy" onclick="buyProduct('伍六七同款卫衣')">抢购</button></div>
+                </div>
+                <div class="product-card">
+                    <img class="product-img" src="modao.png" alt="魔刀图片加载失败时显示此文本">
+                    <div class="product-title">魔刀千刃 1:1 金属碎裂发光珍藏模型</div>
+                    <div class="product-bottom"><div class="product-price">¥299</div><button class="btn-buy" onclick="buyProduct('魔刀千刃模型')">抢购</button></div>
+                </div>
+                <div class="product-card">
+                    <img class="product-img" src="dabao.png" alt="鸡大保手办加载失败">
+                    <div class="product-title">鸡大保 桌面Q版摇头盲盒潮玩手办</div>
+                    <div class="product-bottom"><div class="product-price">¥59</div><button class="btn-buy" onclick="buyProduct('鸡大保手办')">抢购</button></div>
+                </div>
+                <div class="product-card">
+                    <img class="product-img" src="feibiao.png" alt="十三飞镖加载失败">
+                    <div class="product-title">梅花十三 专属精钢飞镖 (情侣流苏款)</div>
+                    <div class="product-bottom"><div class="product-price">¥88</div><button class="btn-buy" onclick="buyProduct('梅花十三飞镖')">抢购</button></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-profile" class="content-scroll page">
+            <div class="profile-header">
+                <div class="profile-avatar-big">岛</div>
+                <div class="profile-info">
+                    <div class="profile-name">大保丁首席粉丝</div>
+                    <div class="profile-tag">小鸡岛荣誉居民</div>
+                </div>
+            </div>
+            <div class="profile-stats">
+                <div class="stat-item"><div class="stat-num" id="user-post-count">0</div><div class="stat-label">我的发布</div></div>
+                <div class="stat-item"><div class="stat-num">8</div><div class="stat-label">关注角色</div></div>
+                <div class="stat-item"><div class="stat-num">1.2w</div><div class="stat-label">悬赏积分</div></div>
+            </div>
+            <div class="menu-list">
+                <div class="menu-item" onclick="switchPage('store', document.querySelectorAll('.tab-item')[3], '大保丁周边百货')"><div class="menu-left"><span>🎁</span> 我的周边订单</div><div class="menu-right">▶</div></div>
+                <div class="menu-item" onclick="showToast('成功解锁神秘成就：【情比金坚七天锁】！')"><div class="menu-left"><span>🎖️</span> 荣誉徽章馆</div><div class="menu-right">▶</div></div>
+                <div class="menu-item" onclick="showToast('正在调谐玄武国终端加密网络...')"><div class="menu-left"><span>⚙️</span> 刺客终端设置</div><div class="menu-right">▶</div></div>
+            </div>
+        </div>
+
+        <div class="tab-bar">
+            <div class="tab-item active" onclick="switchPage('home', this, '小鸡岛居民大院')"><div class="tab-icon">🏡</div><div>小鸡岛</div></div>
+            <div class="tab-item" onclick="switchPage('post', this, '随时发动态')"><div class="tab-icon">➕</div><div>随时发</div></div>
+            <div class="tab-item" onclick="switchPage('chat', this, '发型师阿七 (AI)')"><div class="tab-icon">💬</div><div>阿七聊天</div></div>
+            <div class="tab-item" onclick="switchPage('store', this, '大保丁周边百货')"><div class="tab-icon" style="font-size: 20px;">🛍️</div><div>周边商城</div></div>
+            <div class="tab-item" onclick="switchPage('profile', this, '个人主页')"><div class="tab-icon">👤</div><div>我的</div></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-barber">
+        <div class="modal-card">
+            <span class="modal-close" onclick="closeModal('barber')">✕</span>
+            <div class="modal-title">✂️ 大保丁理发设计中心</div>
+            <div class="salon-stage">
+                <div class="hair-layer" id="curr-hair" style="color: #1A1A1A;">💇‍♂️</div>
+                <div class="face-layer">👤</div>
+            </div>
+            <div class="salon-title-sm">1. 选择发型款式</div>
+            <div class="style-options">
+                <div class="opt-btn active" onclick="selectHair(this, '💇‍♂️')">💇‍♂️</div>
+                <div class="opt-btn" onclick="selectHair(this, '👱‍♂️')">👱‍♂️</div>
+                <div class="opt-btn" onclick="selectHair(this, '🧑‍🦱')">🧑‍🦱</div>
+                <div class="opt-btn" onclick="selectHair(this, '🥷')">🥷</div>
+                <div class="opt-btn" onclick="selectHair(this, '🧑‍🎤')">🧑‍🎤</div>
+            </div>
+            <div class="salon-title-sm">2. 染发颜色定制</div>
+            <div class="color-options">
+                <div class="color-dot active" style="background: #1A1A1A;" onclick="selectColor(this, '#1A1A1A')"></div>
+                <div class="color-dot" style="background: #FF4D4F;" onclick="selectColor(this, '#FF4D4F')"></div>
+                <div class="color-dot" style="background: #FFC107;" onclick="selectColor(this, '#FFC107')"></div>
+                <div class="color-dot" style="background: #2F6BFF;" onclick="selectColor(this, '#2F6BFF')"></div>
+                <div class="color-dot" style="background: #52C41A;" onclick="selectColor(this, '#52C41A')"></div>
+                <div class="color-dot" style="background: #8A2BE2;" onclick="selectColor(this, '#8A2BE2')"></div>
+            </div>
+            <button class="btn-action-sm" onclick="payForHair()">支付 ¥2.00 开始理发</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-stall">
+        <div class="modal-card">
+            <span class="modal-close" onclick="closeModal('stall')">✕</span>
+            <div class="modal-title">🍢 深夜大保丁牛杂摊</div>
+            <textarea class="treehole-input" id="treehole-text" placeholder="最近有生活压力吗？写在这里抛入锅中，随牛杂汤完美蒸发..."></textarea>
+            <button class="btn-action-sm" onclick="submitTreehole()">匿名抛入牛杂锅</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-assassin">
+        <div class="modal-card">
+            <span class="modal-close" onclick="closeModal('assassin')">✕</span>
+            <div class="modal-title">🗡️ 玄武国暗影刺客榜</div>
+            <div class="rank-item"><span>1. 暗影刺客 · 柒</span><span style="color:#2F6BFF; font-weight:800;">⚔️ 9999</span></div>
+            <div class="rank-item"><span>2. 青凤</span><span style="font-weight:700;">⚔️ 9650</span></div>
+            <div class="rank-item"><span>3. 赤牙</span><span style="font-weight:700;">⚔️ 9410</span></div>
+            <div class="rank-item"><span>... 17369. 伍六七</span><span style="color:#999; font-weight:700;">⚔️ 15</span></div>
+            <button class="btn-action-sm" style="background:#1A1A1A;" onclick="showToast('你当前战力太低！赶紧去周边商城买把【魔刀千刃】吧！')">注入我的战力</button>
+        </div>
+    </div>
+
+    <script>
+        let currentSelectedTopic = '大保丁发廊';
+        let userPostCount = 0;
+
+        // 原生风格小程序提示框
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.display = 'block';
+            setTimeout(() => t.style.opacity = '1', 10);
+            setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.style.display = 'none', 300); }, 2000);
+        }
+
+        // 页面视图切换引擎
+        function switchPage(pageId, tabElement, titleText) {
+            document.querySelectorAll('.page, .page-flex').forEach(p => { p.classList.remove('active'); p.style.display = 'none'; });
+            const target = document.getElementById('page-' + pageId);
+            target.classList.add('active');
+            if(target.classList.contains('page-flex')) { target.style.display = 'flex'; setTimeout(scrollToChatBottom, 50); } else { target.style.display = 'block'; }
+            document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+            tabElement.classList.add('active');
+            document.getElementById('top-title').innerText = titleText;
+        }
+
+        // 点赞、圈子话题投递
+        function toggleLike(el, baseCount) {
+            if(el.classList.contains('liked')) { el.classList.remove('liked'); el.querySelector('span').innerText = baseCount; } 
+            else { el.classList.add('liked'); el.querySelector('span').innerText = baseCount + 1; }
+        }
+
+        function selectTopic(el, topicName) {
+            document.querySelectorAll('.topic-tag').forEach(t => t.classList.remove('selected'));
+            el.classList.add('selected');
+            currentSelectedTopic = topicName;
+        }
+
+        function submitPost() {
+            const content = document.getElementById('post-input').value.trim();
+            if(!content) { showToast('靓仔，总得写点什么吧！'); return; }
+            const feedList = document.getElementById('dynamic-feed-list');
+            const newCard = document.createElement('div');
+            newCard.className = 'feed-card';
+            newCard.style.animation = 'pageFadeIn 0.3s ease';
+            newCard.innerHTML = `<div class="card-header"><div class="user-avatar" style="background-color: #1A1A1A; color: #FFFFFF;">我</div><div class="user-meta"><div class="user-name">大保丁首席粉丝</div><div class="post-time">刚刚</div></div></div><div class="post-badge">#${currentSelectedTopic}</div><div class="card-body">${content}</div><div class="card-action"><div class="like-btn" onclick="toggleLike(this, 0)">👍 <span>0</span></div><div>💬 0</div></div>`;
+            feedList.insertBefore(newCard, feedList.firstChild);
+            userPostCount++;
+            document.getElementById('user-post-count').innerText = userPostCount;
+            document.getElementById('post-input').value = '';
+            showToast('动态发布成功！');
+            setTimeout(() => switchPage('home', document.querySelectorAll('.tab-bar .tab-item')[0], '小鸡岛居民大院'), 600);
+        }
+
+        
+        /* ==================== DeepSeek AI 聊天引擎 ==================== */
+
+        const DEEPSEEK_API_KEY = "sk-042339f735e841ebb7702c857c0d0dc5";
+
+        const chatHistory = [
+            {
+                role: "system",
+                content: "你现在是《刺客伍六七》里的伍六七，说话搞笑、接地气、带一点广东口音风格。"
+            }
+        ];
+
+        window.onload = function() {
+            const hour = new Date().getHours();
+            let greeting = "嗨，靓仔/靓女！我是大保丁发廊首席发型师伍六七！";
+            if (hour >= 5 && hour < 11) greeting = "早啊！刚睡醒吗？要不要来大保丁做个清爽的晨间发型？";
+            else if (hour >= 11 && hour < 14) greeting = "中午好！吃饭没有？点底部去商城买件衣服穿去吃牛杂啊！";
+            else if (hour >= 14 && hour < 18) greeting = "下午好啊！理发设计咩？现在人少不用排队哦！";
+            else if (hour >= 18 && hour < 23) greeting = "晚上好！一天辛苦啦，理个发放松一下或者找我聊聊烦恼？";
+            else greeting = "哇，这么晚还不睡？小心熬夜掉头发，掉光了我就没法赚你理发的钱啦！";
+
+            document.getElementById('welcome-msg').innerText = greeting;
+        }
+
+        async function sendChatMessage() {
+
+            const inputField = document.getElementById('chat-input-field');
+            const text = inputField.value.trim();
+
+            if (!text) return;
+
+            const chatBox = document.getElementById('chat-box');
+
+            chatBox.innerHTML += `
+                <div class="msg-row user">
+                    <div class="chat-avatar">我</div>
+                    <div class="msg-bubble">${text}</div>
+                </div>
+            `;
+
+            inputField.value = '';
+            scrollToChatBottom();
+
+            const typingId = "typing-" + Date.now();
+
+            chatBox.innerHTML += `
+                <div class="msg-row assistant" id="${typingId}">
+                    <div class="chat-avatar">七</div>
+                    <div class="msg-bubble">
+                        <div class="typing-indicator">
+                            <div class="dot"></div>
+                            <div class="dot"></div>
+                            <div class="dot"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            scrollToChatBottom();
+
+            chatHistory.push({
+                role: "user",
+                content: text
+            });
+
+            try {
+
+                const response = await fetch("https://api.deepseek.com/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${DEEPSEEK_API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: "deepseek-chat",
+                        messages: chatHistory,
+                        temperature: 0.9,
+                        max_tokens: 1000
+                    })
+                });
+
+                const data = await response.json();
+
+                document.getElementById(typingId)?.remove();
+
+                const reply =
+                    data.choices?.[0]?.message?.content ||
+                    "哎呀，我突然失忆了，等我缓一下先~";
+
+                chatHistory.push({
+                    role: "assistant",
+                    content: reply
+                });
+
+                chatBox.innerHTML += `
+                    <div class="msg-row assistant">
+                        <div class="chat-avatar">七</div>
+                        <div class="msg-bubble">${reply}</div>
+                    </div>
+                `;
+
+                scrollToChatBottom();
+
+            } catch (err) {
+
+                document.getElementById(typingId)?.remove();
+
+                chatBox.innerHTML += `
+                    <div class="msg-row assistant">
+                        <div class="chat-avatar">七</div>
+                        <div class="msg-bubble">
+                            网络出了点问题，我先去找鸡大保修一下服务器...
+                        </div>
+                    </div>
+                `;
+
+                console.error(err);
+
+                scrollToChatBottom();
+            }
+        }
+
+        function scrollToChatBottom() {
+            const b = document.getElementById('chat-box');
+            b.scrollTop = b.scrollHeight;
+        }
+
+
+        // ==================== 业务窗层控制 ====================
+        function openModal(id) { document.getElementById('modal-' + id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById('modal-' + id).style.display = 'none'; }
+        
+        function selectHair(btn, hairStr) { document.querySelectorAll('.style-options .opt-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); document.getElementById('curr-hair').innerText = hairStr; }
+        function selectColor(dot, colorHex) { document.querySelectorAll('.color-options .color-dot').forEach(d => d.classList.remove('active')); dot.classList.add('active'); document.getElementById('curr-hair').style.color = colorHex; }
+        function payForHair() { showToast('支付 ¥2.00 成功！新造型精神靓仔！'); setTimeout(() => closeModal('barber'), 1000); }
+        
+        function submitTreehole() { const txt = document.getElementById('treehole-text').value.trim(); if(!txt) return; showToast('投入锅中！烦恼被熬成一碗毒鸡汤~'); document.getElementById('treehole-text').value = ''; setTimeout(() => closeModal('stall'), 1200); }
+        function buyProduct(productName) { showToast(`🛒 【${productName}】抢购成功！`); }
+    </script>
+</body>
+</html>
